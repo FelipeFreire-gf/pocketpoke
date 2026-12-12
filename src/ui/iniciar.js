@@ -1,3 +1,3 @@
 'use strict';
 
-iniciar();
+Seguranca.iniciar(iniciarApp);

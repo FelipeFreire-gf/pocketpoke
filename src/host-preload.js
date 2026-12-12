@@ -9,5 +9,16 @@ contextBridge.exposeInMainWorld('pp', {
   aoAbrirPagina: (fn) => ipcRenderer.on('abrir-pagina', (_ev, dados) => fn(dados)),
   vendas: (forcar) => ipcRenderer.invoke('dados:vendas', forcar),
   especies: () => ipcRenderer.invoke('dados:especies'),
+  auth: {
+    status: () => ipcRenderer.invoke('auth:status'),
+    cadastrar: (d) => ipcRenderer.invoke('auth:cadastrar', d),
+    entrar: (d) => ipcRenderer.invoke('auth:entrar', d),
+    recuperar: (d) => ipcRenderer.invoke('auth:recuperar', d),
+    desbloquear: (senha) => ipcRenderer.invoke('auth:desbloquear', { senha }),
+    trocarSenha: (d) => ipcRenderer.invoke('auth:trocarSenha', d),
+    novoArquivo: (d) => ipcRenderer.invoke('auth:novoArquivo', d),
+  },
+  bloquear: () => ipcRenderer.invoke('descanso:bloquear'),
+  aoBloquear: (fn) => ipcRenderer.on('descanso:bloquear', () => fn()),
   aoAtalhoConta: (fn) => ipcRenderer.on('atalho-conta', (_ev, n) => fn(n)),
 });

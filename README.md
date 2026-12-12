@@ -36,6 +36,14 @@ dois pacotes, cada um no seu sistema, e cria a release.
 
 ## Recursos
 
+- **Login do app**: na primeira vez você cria usuário, senha e uma **palavra-chave**, e escolhe onde salvar o
+  **arquivo de recuperação** (`.ppkey`). Se esquecer a senha, redefine com o arquivo + a palavra-chave.
+- **Tela de descanso**: depois de X minutos sem mexer no app (ou quando o computador é bloqueado/suspenso),
+  aparece a tela de descanso; para voltar, clique e digite a senha. O jogo e as automações continuam rodando.
+  Configure pela **engrenagem ⚙** no canto inferior direito (tempo, ligar/desligar, bloquear agora, trocar senha,
+  gerar novo arquivo de recuperação).
+- **Nome das contas**: passe o mouse sobre uma conta no menu e clique no lápis ✎ para cadastrar o e-mail e
+  escolher o nome que aparece no menu.
 - **4 contas no menu lateral**: cada conta roda numa sessão isolada (`persist:conta1` … `persist:conta4`),
   com cookies e login separados. Você faz login uma vez e o jogo mantém a sessão.
   Troque de conta pelo menu ou com **Ctrl+1…4**. As contas em segundo plano continuam rodando (o app
@@ -56,6 +64,16 @@ dois pacotes, cada um no seu sistema, e cria a release.
   **qual item** comprar, a **quantidade** e o **limite** ("comprar quando tiver ≤ N"; 0 = quando acabar).
   Se não houver coins para tudo, compra o máximo possível. A lista de itens e preços vem do próprio jogo
   quando a conta está logada.
+
+## Segurança do login
+
+- A senha nunca é guardada: só um hash **scrypt** com sal aleatório (`auth.json` na pasta de dados do app).
+- O arquivo de recuperação guarda um segredo aleatório cifrado com **AES-256-GCM**, com chave derivada da
+  palavra-chave (scrypt). O app guarda só o hash desse segredo, então o arquivo sozinho ou a palavra-chave
+  sozinha não bastam. Gerar um arquivo novo invalida o anterior.
+- Depois de 5 tentativas erradas, o app espera cada vez mais antes de aceitar outra (30 s, 1 min, ... até 10 min).
+- É um bloqueio de **acesso ao app**: os logins do jogo ficam salvos na pasta de dados do app como em qualquer
+  navegador, sem criptografia extra.
 
 ## Como a automação funciona
 
@@ -83,11 +101,13 @@ diariamente). O app guarda uma cópia em cache por 3 horas; o botão "Atualizar 
 ## Estrutura
 
 ```
-src/main.js          processo principal: janela, sessões, popups, config (userData/config.json)
+src/main.js          processo principal: janela, sessões, popups, config, login e tela de descanso
+src/auth.js          senha (scrypt) e arquivo de recuperação (AES-256-GCM)
 src/host-preload.js  ponte segura entre a interface e o processo principal
 src/game-preload.js  injeção na aba do jogo (leitura do inventário + compras)
 src/ui/              interface (menu lateral, abas, painéis de Hunt/Precificador/Automação/Config)
 src/ui/precificador.js  cálculo do preço, leitura da ficha e tela do precificador
+src/ui/seguranca.js     tela de login, tela de descanso e configurações (engrenagem)
 ```
 
 Para depurar: `PP_DEBUG=1 npm start` mostra no terminal as mensagens que a interface recebe das contas.

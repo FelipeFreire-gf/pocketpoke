@@ -21,6 +21,23 @@ const el = (tag, props = {}, ...filhos) => {
 };
 const num = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 
+// Janela modal simples. Retorna { fechar }.
+function abrirModal({ titulo, corpo, largura = 520 }) {
+  const fechar = () => { fundo.remove(); document.removeEventListener('keydown', aoTecla); };
+  const aoTecla = (e) => { if (e.key === 'Escape') fechar(); };
+  const caixa = el('div', { class: 'modal', role: 'dialog', 'aria-label': titulo },
+    el('div', { class: 'modal-topo' }, el('h2', {}, titulo),
+      el('button', { class: 'btn-icone', type: 'button', title: 'Fechar', onclick: () => fechar() }, '✕')),
+    el('div', { class: 'modal-corpo' }, corpo));
+  caixa.style.width = `min(${largura}px, 94vw)`;
+  const fundo = el('div', { class: 'modal-fundo' }, caixa);
+  fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fechar(); });
+  document.addEventListener('keydown', aoTecla);
+  document.body.append(fundo);
+  caixa.querySelector('input, select, textarea')?.focus();
+  return { fechar };
+}
+
 let cfg = null;
 const contas = new Map(); // id -> { painel, abas: [], abaAtiva, jogo, estado, itemMenu }
 const wcParaConta = new Map(); // webContentsId -> contaId
@@ -181,12 +198,17 @@ function pintarMenuContas() {
     const c = contas.get(conta.id);
     const ponto = el('span', { class: 'ponto' });
     const nome = el('span', {}, conta.nome || `Conta ${i + 1}`);
-    const sub = el('small', {}, conta.email || 'sem e-mail definido');
+    const sub = el('small', {}, conta.email || '✎ cadastrar e-mail e nome');
     const selo = el('span', { class: 'selo-auto', title: 'Automação ligada' }, 'AUTO');
+    const lapis = el('span', {
+      class: 'lapis', role: 'button', tabindex: '0', title: 'Editar nome e e-mail',
+      onclick: (e) => { e.stopPropagation(); editarConta(conta.id); },
+      onkeydown: (e) => { if (e.key === 'Enter') { e.stopPropagation(); editarConta(conta.id); } },
+    }, '✎');
     const botao = el('button', {
       class: 'item-menu', dataset: { painel: conta.id }, title: conta.email || '',
       onclick: () => mostrar(conta.id),
-    }, el('span', { class: 'ic' }, ponto), el('span', { class: 'txt' }, nome, sub), selo);
+    }, el('span', { class: 'ic' }, ponto), el('span', { class: 'txt' }, nome, sub), selo, lapis);
     nav.append(botao);
     c.itemMenu = { botao, ponto, sub, selo };
     atualizarMenuConta(conta.id);
@@ -205,9 +227,44 @@ function atualizarMenuConta(contaId) {
   const partes = [];
   if (e?.nick) partes.push(e.nick);
   if (e) partes.push(`${num(e.gold)} coins`);
-  c.itemMenu.sub.textContent = partes.length ? partes.join(' · ') : (conta.email || 'sem e-mail definido');
+  c.itemMenu.sub.textContent = partes.length ? partes.join(' · ') : (conta.email || '✎ cadastrar e-mail e nome');
   const auto = Object.values(cfg.automacao[contaId] ?? {}).some((r) => r.ativo);
   c.itemMenu.selo.style.display = auto ? '' : 'none';
+}
+
+// Cadastro/edição de uma conta: e-mail e o nome que aparece no menu.
+function editarConta(contaId) {
+  const conta = cfg.contas.find((x) => x.id === contaId);
+  const i = cfg.contas.indexOf(conta);
+  const email = el('input', { class: 'campo', type: 'email', value: conta.email, placeholder: 'email@gmail.com', autocomplete: 'off' });
+  const nome = el('input', { class: 'campo', value: /^Conta \d$/.test(conta.nome) ? '' : conta.nome, placeholder: `Conta ${i + 1}`, maxlength: '30' });
+  const form = el('form', { class: 'cfg-form' },
+    el('label', { class: 'campo-rotulo' }, 'E-mail da conta no PokeIdle', email),
+    el('label', { class: 'campo-rotulo' }, 'Nome da conta (aparece no menu)', nome),
+    el('p', { class: 'sub pequeno' }, 'O e-mail é preenchido na tela de login do jogo desta conta.'),
+    el('div', { class: 'acoes' }, el('button', { class: 'btn primario', type: 'submit' }, 'Salvar')));
+  // Sugere o começo do e-mail como nome, se o nome ainda for o padrão.
+  email.addEventListener('input', () => {
+    if (!nome.value) nome.placeholder = email.value.split('@')[0] || `Conta ${i + 1}`;
+  });
+  nome.addEventListener('input', () => { nome.dataset.mexeu = '1'; });
+  const modal = abrirModal({ titulo: `Conta ${i + 1}`, corpo: form, largura: 440 });
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    conta.email = email.value.trim();
+    conta.nome = nome.value.trim() || (nome.placeholder !== `Conta ${i + 1}` ? nome.placeholder : '') || `Conta ${i + 1}`;
+    aplicarContas();
+    modal.fechar();
+  });
+}
+
+// Reflete mudanças de nome/e-mail em todas as telas.
+function aplicarContas() {
+  salvar();
+  pintarMenuContas();
+  pintarConfig();
+  for (const conta of cfg.contas) { enviarParaJogo(conta.id); atualizarCartao(conta.id); }
+  Precificador.atualizarContas();
 }
 
 // ---------------------------------------------------------------------------
@@ -345,10 +402,7 @@ function pintarConfig() {
       conta.nome = nome.value.trim() || conta.nome;
       conta.email = email.value.trim();
     }
-    salvar();
-    pintarMenuContas();
-    for (const conta of cfg.contas) enviarParaJogo(conta.id);
-    for (const conta of cfg.contas) atualizarCartao(conta.id);
+    aplicarContas();
     ok.textContent = 'Salvo!';
     setTimeout(() => { ok.textContent = ''; }, 2000);
   };
@@ -371,7 +425,7 @@ function montarHunt() {
 }
 
 // ---------------------------------------------------------------------------
-async function iniciar() {
+async function iniciarApp() {
   cfg = await window.pp.lerConfig();
   for (const conta of [...cfg.contas].reverse()) montarConta(conta);
   pintarMenuContas();
@@ -381,7 +435,7 @@ async function iniciar() {
     b.addEventListener('click', () => mostrar(b.dataset.painel));
   }
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && /^[1-4]$/.test(e.key)) mostrar(cfg.contas[Number(e.key) - 1].id);
+    if (e.ctrlKey && /^[1-4]$/.test(e.key) && !Seguranca.travado()) mostrar(cfg.contas[Number(e.key) - 1].id);
   });
   window.pp.aoAtalhoConta((n) => mostrar(cfg.contas[n - 1].id));
   Precificador.montar();

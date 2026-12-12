@@ -525,12 +525,19 @@ const Precificador = (() => {
     for (const campo of [ui.especie, ui.nivel, ui.nota]) campo.addEventListener('input', calcular);
     for (const campo of [ui.shiny, ui.zmove, ui.aoe]) campo.addEventListener('change', calcular);
 
-    for (const conta of cfg.contas) ui.conta.append(el('option', { value: conta.id }, conta.nome));
+    atualizarContas();
     ui.conta.addEventListener('change', () => pintarPokemons());
     $('#pr-ler', painel).addEventListener('click', pedirPokemons);
     ui.busca.addEventListener('input', () => pintarPokemons());
     $('#pr-atualizar', painel).addEventListener('click', () => { carregando = null; carregar(true); });
   }
 
-  return { montar, carregar, aoPokemons, lerFicha, avaliar: (a) => avaliar(a) };
+  function atualizarContas() {
+    if (!ui.conta) return;
+    const atual = ui.conta.value;
+    ui.conta.replaceChildren(...cfg.contas.map((c) => el('option', { value: c.id }, c.nome)));
+    ui.conta.value = atual;
+  }
+
+  return { montar, carregar, aoPokemons, atualizarContas, lerFicha, avaliar: (a) => avaliar(a) };
 })();
