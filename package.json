@@ -1,0 +1,59 @@
+{
+  "name": "pocketpoke",
+  "version": "1.0.0",
+  "description": "Gerenciador multi-conta para o PokeIdle (pokeidle.io) com automatizadores de compra",
+  "main": "src/main.js",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "author": "Felipe Freire",
+  "homepage": "https://github.com/FelipeFreire-gf/pocketpoke",
+  "desktopName": "PocketPoke.desktop",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FelipeFreire-gf/pocketpoke.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "io.github.felipefreiregf.pocketpoke",
+    "productName": "PocketPoke",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "maintainer": "Felipe Freire",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PocketPoke"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

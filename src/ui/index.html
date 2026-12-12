@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com">
+  <title>PocketPoke</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside id="lateral">
+    <div class="marca">Pocket<span>Poke</span></div>
+
+    <div class="secao-titulo">Contas</div>
+    <nav id="lista-contas"></nav>
+
+    <div class="secao-titulo">Ferramentas</div>
+    <nav>
+      <button class="item-menu" data-painel="hunt"><span class="ic">🗺️</span><span class="txt">Hunt <small>/hunt · locais de farm</small></span></button>
+      <button class="item-menu" data-painel="precificador"><span class="ic">💎</span><span class="txt">Precificador <small>preço em Gemas pelo mercado</small></span></button>
+      <button class="item-menu" data-painel="automacao"><span class="ic">⚡</span><span class="txt">Automação <small>compras automáticas</small></span></button>
+      <button class="item-menu" data-painel="config"><span class="ic">⚙️</span><span class="txt">Configurar contas <small>nomes e e-mails</small></span></button>
+    </nav>
+
+    <div class="rodape">Dica: Ctrl+1…4 troca de conta</div>
+  </aside>
+
+  <main id="conteudo">
+    <!-- Painéis das contas são criados pelo renderer.js -->
+
+    <section class="painel" id="painel-hunt">
+      <div class="barra-abas">
+        <button class="aba ativa" data-guia="https://pokeidleguide.io/#hunt">Guia /hunt</button>
+        <button class="aba" data-guia="https://pokeidleguide.io/#xp">XP</button>
+        <button class="aba" data-guia="https://pokeidlehunts.pages.dev/">Site de hunts (/site)</button>
+        <span class="espaco"></span>
+        <button class="btn-icone" id="hunt-recarregar" title="Recarregar">⟳</button>
+        <button class="btn-icone" id="hunt-externo" title="Abrir no navegador">↗</button>
+      </div>
+      <div class="area-web">
+        <webview id="wv-hunt" partition="persist:guia" src="https://pokeidleguide.io/#hunt" webpreferences="backgroundThrottling=no"></webview>
+      </div>
+    </section>
+
+    <section class="painel rolavel" id="painel-precificador">
+      <h1>Precificador de Pokémon</h1>
+      <p class="sub">
+        Estima quanto pedir em Gemas a partir das vendas recentes do mercado, levando em conta espécie, nível, nota,
+        shiny, Mega, Z-Move e AoE. É uma sugestão, não uma garantia.
+      </p>
+      <div class="pr-layout">
+        <div class="cartao pr-entrada">
+          <div class="barra-fontes">
+            <button type="button" class="aba ativa" data-fonte="contas">Minhas contas</button>
+            <button type="button" class="aba" data-fonte="ficha">Colar ficha</button>
+          </div>
+
+          <div class="pr-fonte" id="pr-fonte-contas">
+            <div class="linha">
+              <select id="pr-conta"></select>
+              <button type="button" class="btn" id="pr-ler">Ler Pokémon</button>
+            </div>
+            <input id="pr-busca" class="campo" placeholder="Buscar pelo nome…">
+            <div id="pr-pokemons" class="pk-lista"><p class="sub">Escolha a conta e clique em "Ler Pokémon" (a conta precisa estar logada).</p></div>
+          </div>
+
+          <div class="pr-fonte" id="pr-fonte-ficha" hidden>
+            <p class="sub pequeno">No jogo, abra a ficha do Pokémon e clique em <b>Copiar p/ ChatGPT</b>. Cole o texto aqui.</p>
+            <textarea id="pr-ficha" class="campo" rows="8" spellcheck="false" placeholder="Cole aqui a ficha do Pokémon"></textarea>
+            <p id="pr-ficha-aviso" class="aviso pequeno"></p>
+          </div>
+
+          <h3>Pokémon avaliado <small id="pr-origem" class="fraco"></small></h3>
+          <div class="pr-campos">
+            <label class="largo">Espécie <input id="pr-especie" class="campo" list="pr-lista-especies" autocomplete="off"></label>
+            <label>Nível <input id="pr-nivel" class="campo" type="number" min="1" step="1"></label>
+            <label>Nota (0–10) <input id="pr-nota" class="campo" type="number" min="0" max="10" step="0.001"></label>
+          </div>
+          <div class="pr-checks">
+            <label><input type="checkbox" id="pr-shiny"> Shiny</label>
+            <label><input type="checkbox" id="pr-zmove"> Z-Move</label>
+            <label><input type="checkbox" id="pr-aoe"> AoE</label>
+            <span id="pr-mega" class="tag destaque vazio-oculto"></span>
+          </div>
+          <datalist id="pr-lista-especies"></datalist>
+        </div>
+
+        <div class="cartao pr-saida">
+          <div id="pr-resultado"></div>
+        </div>
+      </div>
+      <p class="rodape-dados">
+        <span id="pr-status">Carregando…</span>
+        <button type="button" class="btn" id="pr-atualizar">Atualizar dados</button>
+      </p>
+      <p class="fraco pequeno">
+        Vendas do mercado: base pública do Precificador do Brião (briaoale.github.io/tools). Sprites: PokeAPI.
+        O cálculo do preço e a leitura dos Pokémon das contas são feitos aqui no app.
+      </p>
+    </section>
+
+    <section class="painel rolavel" id="painel-automacao">
+      <h1>Automação de compras</h1>
+      <p class="sub">
+        Quando a quantidade do item escolhido ficar <b>igual ou abaixo do limite</b>, o app compra a quantidade definida na loja (NPC) do jogo.
+        Limite 0 = compra só quando acabar. Se não houver coins para tudo, compra o máximo possível.
+        A conta precisa estar aberta e logada no app para a automação rodar.
+      </p>
+      <div id="cartoes-automacao"></div>
+      <h2>Registro</h2>
+      <ol id="log"></ol>
+    </section>
+
+    <section class="painel rolavel" id="painel-config">
+      <h1>Configurar contas</h1>
+      <p class="sub">
+        Cada conta roda numa sessão separada (cookies e login isolados). O e-mail é preenchido automaticamente na tela de login;
+        a senha você digita uma vez e o jogo mantém a sessão salva.
+      </p>
+      <form id="form-contas"></form>
+    </section>
+  </main>
+
+  <template id="tpl-regra">
+    <div class="regra">
+      <label class="liga"><input type="checkbox" class="r-ativo"><span class="r-titulo"></span></label>
+      <label>Item <select class="r-id"></select></label>
+      <label>Comprar <input type="number" class="r-qtd" min="1" max="9999" step="1"></label>
+      <label>Quando tiver ≤ <input type="number" class="r-limite" min="0" step="1"></label>
+      <span class="r-tem"></span>
+    </div>
+  </template>
+
+  <script src="renderer.js"></script>
+  <script src="precificador.js"></script>
+  <script src="iniciar.js"></script>
+</body>
+</html>
