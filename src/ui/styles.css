@@ -267,3 +267,33 @@ textarea.campo { resize: vertical; font-family: ui-monospace, monospace; font-si
 #descanso-form { display: flex; gap: 8px; }
 #descanso-form .campo { width: 240px; padding: 9px 12px; }
 #descanso-msg { margin-top: 8px; }
+
+/* ---------- Login com Google pelo navegador ---------- */
+.btn-google b { color: #4285f4; font-weight: 800; }
+.imp { display: grid; gap: 12px; }
+.imp .sub { margin: 0; }
+.imp-passo { background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.imp-passo .acoes { margin-top: 2px; flex-wrap: wrap; }
+.favorito {
+  display: inline-block; padding: 6px 12px; border-radius: 6px; cursor: grab; text-decoration: none; font-weight: 600;
+  background: var(--destaque); color: #111; border: 1px dashed #111;
+}
+.favorito:active { cursor: grabbing; }
+.imp-status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.imp-status.esperando { color: var(--fraco); }
+.imp-status.ok { color: var(--ok); font-weight: 600; }
+.imp-status.erro { color: var(--erro); }
+.giro {
+  width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--borda); border-top-color: var(--destaque);
+  animation: girar 0.9s linear infinite; flex: none;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- Aviso de atualização ---------- */
+#aviso-atualizacao {
+  margin: 8px 6px 0; padding: 10px; border-radius: 8px; border: 1px solid var(--destaque);
+  background: rgba(245, 197, 66, .08); display: grid; gap: 8px; font-size: 12px;
+}
+#aviso-atualizacao[hidden] { display: none; }
+#aviso-atualizacao + .rodape { margin-top: 8px; }
+#aviso-atualizacao:not([hidden]) { margin-top: auto; }

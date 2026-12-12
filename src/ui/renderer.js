@@ -119,6 +119,10 @@ function montarConta(conta) {
   barra.append(
     abasEl,
     el('span', { class: 'espaco' }),
+    el('button', {
+      class: 'btn btn-google', title: 'Entrar nesta conta com Google pelo navegador',
+      onclick: () => Importar.abrir(conta.id, false),
+    }, el('b', {}, 'G'), ' Login Google'),
     el('button', { class: 'btn-icone', title: 'Voltar', onclick: () => abaAtual(conta.id)?.wv.goBack() }, '←'),
     el('button', { class: 'btn-icone', title: 'Recarregar aba', onclick: () => abaAtual(conta.id)?.wv.reload() }, '⟳'),
     url,
@@ -425,6 +429,19 @@ function montarHunt() {
 }
 
 // ---------------------------------------------------------------------------
+// Versão no rodapé e aviso de atualização baixada.
+async function montarAtualizacao() {
+  const versao = await window.pp.versao();
+  $('#rodape-versao').textContent = `v${versao}`;
+  window.pp.aoAtualizacaoPronta(({ versao: nova }) => {
+    const aviso = $('#aviso-atualizacao');
+    aviso.replaceChildren(
+      el('span', {}, `Nova versão ${nova} pronta`),
+      el('button', { class: 'btn primario', type: 'button', onclick: () => window.pp.instalarAtualizacao() }, 'Reiniciar e atualizar'));
+    aviso.hidden = false;
+  });
+}
+
 async function iniciarApp() {
   cfg = await window.pp.lerConfig();
   for (const conta of [...cfg.contas].reverse()) montarConta(conta);
@@ -439,6 +456,8 @@ async function iniciarApp() {
   });
   window.pp.aoAtalhoConta((n) => mostrar(cfg.contas[n - 1].id));
   Precificador.montar();
+  Importar.montar();
+  montarAtualizacao();
   const valido = ['hunt', 'precificador', 'automacao', 'config', ...cfg.contas.map((c) => c.id)];
   mostrar(valido.includes(cfg.ultimaAba) ? cfg.ultimaAba : cfg.contas[0].id);
 }

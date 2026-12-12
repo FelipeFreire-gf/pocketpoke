@@ -1,23 +1,22 @@
-## PocketPoke 1.2
+## PocketPoke 1.2.1
 
 ### Novidades
 
-- **Login do app**: na primeira vez você cria usuário e senha. A senha é guardada só como hash (scrypt).
-- **Recuperação de senha**: no cadastro você define uma **palavra-chave** e escolhe onde salvar o **arquivo de recuperação** (`.ppkey`). Para redefinir a senha, são necessários o arquivo **e** a palavra-chave.
-- **Tela de descanso**: depois de X minutos sem mexer no app (ou quando o computador é bloqueado/suspenso), aparece um relógio com Pokémon passeando. Para voltar, clique e digite a senha. O jogo e as automações continuam rodando por trás.
-- **Engrenagem ⚙** no canto inferior direito: liga/desliga a tela de descanso, define o tempo, "Bloquear agora", trocar senha e gerar um novo arquivo de recuperação.
-- **Nome das contas**: clique no lápis ✎ ao lado de uma conta no menu para cadastrar o e-mail e escolher o nome (o app sugere o começo do e-mail).
+- **Login com Google pelo navegador.** O Google não permite login dentro de apps ("este navegador ou app pode não ser seguro"). Agora, ao clicar em *Login com Google* no jogo (ou no botão **G Login Google** da conta), o app abre o pokeidle.io no seu navegador padrão. Depois de entrar, clique no favorito **"Enviar para o PocketPoke"** e o app aplica o login na conta sozinho.
+  - O favorito é criado uma única vez: é só arrastar o botão que o app mostra para a barra de favoritos (ou copiar o código e colar num favorito novo).
+  - Faz uma vez por conta; depois o app mantém a sessão.
+- **Atualização automática.** A partir desta versão, o app procura versões novas, baixa em segundo plano e mostra **"Reiniciar e atualizar"** no menu lateral.
 
-### Atualizando da 1.0
+### Importante
 
-Ao abrir a 1.2 pela primeira vez, o app pede para criar o acesso. Contas, automações e logins do jogo continuam como estavam.
+Quem está na 1.0 ou na 1.2.0 precisa instalar esta versão **manualmente uma vez**. Depois disso, as próximas chegam sozinhas.
 
 ### Downloads
 
 | Sistema | Arquivo |
 |---|---|
-| Windows | `PocketPoke-1.2.0-win-x64.exe` (instalador) |
-| Linux | `PocketPoke-1.2.0-linux-x86_64.AppImage` |
+| Windows | `PocketPoke-1.2.1-win-x64.exe` (instalador) |
+| Linux | `PocketPoke-1.2.1-linux-x86_64.AppImage` |
 
 **Windows:** o instalador não tem assinatura digital, então o SmartScreen pode avisar. Clique em *Mais informações* → *Executar assim mesmo*.
 

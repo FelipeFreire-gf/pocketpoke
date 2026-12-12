@@ -1,8 +1,9 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, net, dialog, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, dialog, powerMonitor, clipboard } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const http = require('node:http');
 const { criarAuth } = require('./auth');
 
 // O jogo farma enquanto a aba está aberta: não deixar o Chromium "dormir" as contas
@@ -109,6 +110,16 @@ app.on('web-contents-created', (_ev, contents) => {
     if (contents.getType() !== 'webview') contents.on('console-message', (e) => console.log(`[${contents.getType()}] ${e.message}`));
   }
   if (contents.getType() !== 'webview') return;
+
+  // O Google não deixa fazer login dentro de apps. Quando o jogo vai para o login do Google,
+  // o app cancela e faz o login pelo navegador padrão do usuário (ver "importar login" abaixo).
+  contents.on('will-navigate', (ev, urlAntigo) => {
+    const url = ev.url ?? urlAntigo;
+    if (/^https:\/\/pokeidle\.io\/auth\/google\b/.test(String(url))) {
+      ev.preventDefault();
+      janela?.webContents.send('importar:pedido', { wcId: contents.id });
+    }
+  });
 
   // Ctrl+1…4 funciona mesmo com o foco dentro do jogo.
   contents.on('before-input-event', (ev, input) => {
@@ -217,6 +228,133 @@ rotaAuth('auth:novoArquivo', async (d) => {
 });
 ipcMain.handle('descanso:bloquear', () => { bloquear(); return true; });
 
+// ---------------------------------------------------------------------------
+// Importar login do navegador (login com Google)
+//
+// O usuário entra no jogo pelo navegador padrão e clica no favorito "Enviar para o
+// PocketPoke". O favorito leva a aba até http://127.0.0.1:PORTA_LOGIN/pocketpoke/login
+// com a sessão do jogo. Esse receptor só fica ligado enquanto há uma importação que o
+// usuário iniciou, só aceita conexões do próprio computador e desliga ao receber.
+// ---------------------------------------------------------------------------
+const PORTA_LOGIN = 47831;
+const VALIDADE_IMPORTACAO_MS = 15 * 60_000;
+let importacao = null; // { contaId, ate, servidor, timer }
+
+function lerLoginRecebido(dadoB64) {
+  try {
+    const bruto = JSON.parse(Buffer.from(String(dadoB64), 'base64').toString('utf8'));
+    const sessao = JSON.parse(bruto.sessao);
+    const nickOk = typeof sessao?.nick === 'string' && sessao.nick.length >= 1 && sessao.nick.length <= 40;
+    const tokenOk = typeof sessao?.token === 'string' && sessao.token.length >= 8 && sessao.token.length <= 8192;
+    if (!nickOk || !tokenOk) return { erro: 'O favorito não enviou um login válido do jogo. Entre no jogo e clique de novo.' };
+    const dispositivo = /^[a-zA-Z0-9-]{8,64}$/.test(bruto.dispositivo ?? '') ? bruto.dispositivo : null;
+    return { nick: sessao.nick, sessao: bruto.sessao, dispositivo };
+  } catch {
+    return { erro: 'Não consegui ler o login enviado. Clique no favorito de novo.' };
+  }
+}
+
+const escaparHtml = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function paginaResposta(titulo, texto, ok) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>PocketPoke</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14161c;color:#e7e9ee;font-family:system-ui,sans-serif}
+.c{background:#1b1e26;border:1px solid #2e3340;border-radius:14px;padding:28px 32px;max-width:440px;text-align:center}
+h1{font-size:20px;margin:0 0 10px;color:${ok ? '#3ecf8e' : '#ff6b6b'}}p{color:#9aa1b1;line-height:1.5;margin:0}b{color:#f5c542}</style></head>
+<body><div class="c"><h1>${escaparHtml(titulo)}</h1><p>${texto}</p></div></body></html>`;
+}
+
+function encerrarImportacao() {
+  if (!importacao) return;
+  clearTimeout(importacao.timer);
+  importacao.servidor?.close();
+  importacao.servidor?.closeAllConnections?.();
+  importacao = null;
+}
+
+function abrirReceptor(contaId) {
+  return new Promise((resolve) => {
+    const servidor = http.createServer((req, res) => {
+      const url = new URL(req.url, `http://127.0.0.1:${PORTA_LOGIN}`);
+      const responder = (status, html) => {
+        res.writeHead(status, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end(html);
+      };
+      if (url.pathname === '/pocketpoke/ok') {
+        responder(200, paginaResposta('Login enviado!', 'Pode fechar esta aba e voltar ao <b>PocketPoke</b>.', true));
+        return;
+      }
+      if (url.pathname !== '/pocketpoke/login' || req.method !== 'GET') { responder(404, paginaResposta('Não encontrado', '', false)); return; }
+      if (!importacao || importacao.contaId !== contaId) {
+        responder(410, paginaResposta('O PocketPoke não está esperando um login', 'No app, clique em <b>Login Google</b> na conta e tente de novo.', false));
+        return;
+      }
+      const r = lerLoginRecebido(url.searchParams.get('d') ?? '');
+      if (r.erro) {
+        janela?.webContents.send('importar:erro', { contaId, erro: r.erro });
+        responder(400, paginaResposta('Não deu certo', escaparHtml(r.erro), false));
+        return;
+      }
+      janela?.webContents.send('importar:recebido', { contaId, ...r });
+      // Redireciona para uma página sem o login no endereço.
+      res.writeHead(303, { Location: '/pocketpoke/ok', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      res.end();
+      setTimeout(encerrarImportacao, 3_000);
+    });
+    servidor.on('error', (e) => resolve({ erro: e.code === 'EADDRINUSE'
+      ? `A porta ${PORTA_LOGIN} já está em uso por outro programa. Feche-o e tente de novo.`
+      : `Não consegui preparar o recebimento do login (${e.code ?? e.message}).` }));
+    servidor.listen(PORTA_LOGIN, '127.0.0.1', () => resolve({ servidor }));
+  });
+}
+
+ipcMain.handle('importar:iniciar', async (_ev, { contaId, abrirNavegador }) => {
+  if (travado()) return { ok: false, erro: 'Desbloqueie o app primeiro.' };
+  contaId = String(contaId);
+  if (!importacao || importacao.contaId !== contaId) {
+    encerrarImportacao();
+    const r = await abrirReceptor(contaId);
+    if (r.erro) return { ok: false, erro: r.erro };
+    importacao = { contaId, servidor: r.servidor };
+  }
+  clearTimeout(importacao.timer);
+  importacao.timer = setTimeout(() => {
+    janela?.webContents.send('importar:expirou', { contaId });
+    encerrarImportacao();
+  }, VALIDADE_IMPORTACAO_MS);
+  if (abrirNavegador) shell.openExternal('https://pokeidle.io/app');
+  return { ok: true };
+});
+ipcMain.handle('importar:cancelar', () => { encerrarImportacao(); return true; });
+ipcMain.handle('importar:copiar', (_ev, texto) => { clipboard.writeText(String(texto)); return true; });
+
+// ---------------------------------------------------------------------------
+// Atualização automática (releases do GitHub). Baixa em segundo plano e avisa a interface.
+// ---------------------------------------------------------------------------
+let atualizador = null;
+function iniciarAtualizacoes() {
+  if (!app.isPackaged) return;
+  try {
+    ({ autoUpdater: atualizador } = require('electron-updater'));
+  } catch { return; }
+  atualizador.autoDownload = true;
+  atualizador.autoInstallOnAppQuit = true;
+  atualizador.on('update-downloaded', (info) => {
+    janela?.webContents.send('atualizacao:pronta', { versao: info?.version ?? '' });
+  });
+  atualizador.on('error', () => { /* sem internet ou release sem arquivos: tenta de novo depois */ });
+  const verificar = () => atualizador.checkForUpdates().catch(() => {});
+  setTimeout(verificar, 10_000);
+  setInterval(verificar, 6 * 60 * 60_000).unref?.();
+}
+ipcMain.handle('atualizacao:instalar', () => { atualizador?.quitAndInstall(); return true; });
+ipcMain.handle('app:versao', () => app.getVersion());
+
 function bloquear() {
   if (!autenticado || bloqueado) return;
   bloqueado = true;
@@ -292,6 +430,7 @@ ipcMain.handle('dados:especies', () =>
 
 app.whenReady().then(() => {
   criarJanela();
+  iniciarAtualizacoes();
   const aoSairDoPc = () => { if (descanso.aoSuspender) bloquear(); };
   powerMonitor.on('lock-screen', aoSairDoPc);
   powerMonitor.on('suspend', aoSairDoPc);

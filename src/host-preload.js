@@ -20,5 +20,17 @@ contextBridge.exposeInMainWorld('pp', {
   },
   bloquear: () => ipcRenderer.invoke('descanso:bloquear'),
   aoBloquear: (fn) => ipcRenderer.on('descanso:bloquear', () => fn()),
+  importar: {
+    iniciar: (contaId, abrirNavegador) => ipcRenderer.invoke('importar:iniciar', { contaId, abrirNavegador }),
+    cancelar: () => ipcRenderer.invoke('importar:cancelar'),
+    copiar: (texto) => ipcRenderer.invoke('importar:copiar', texto),
+    aoPedido: (fn) => ipcRenderer.on('importar:pedido', (_ev, d) => fn(d)),
+    aoRecebido: (fn) => ipcRenderer.on('importar:recebido', (_ev, d) => fn(d)),
+    aoErro: (fn) => ipcRenderer.on('importar:erro', (_ev, d) => fn(d)),
+    aoExpirou: (fn) => ipcRenderer.on('importar:expirou', (_ev, d) => fn(d)),
+  },
+  versao: () => ipcRenderer.invoke('app:versao'),
+  aoAtualizacaoPronta: (fn) => ipcRenderer.on('atualizacao:pronta', (_ev, d) => fn(d)),
+  instalarAtualizacao: () => ipcRenderer.invoke('atualizacao:instalar'),
   aoAtalhoConta: (fn) => ipcRenderer.on('atalho-conta', (_ev, n) => fn(n)),
 });

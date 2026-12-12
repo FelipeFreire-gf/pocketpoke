@@ -42,6 +42,13 @@ dois pacotes, cada um no seu sistema, e cria a release.
   aparece a tela de descanso; para voltar, clique e digite a senha. O jogo e as automações continuam rodando.
   Configure pela **engrenagem ⚙** no canto inferior direito (tempo, ligar/desligar, bloquear agora, trocar senha,
   gerar novo arquivo de recuperação).
+- **Login com Google**: o Google não permite login dentro de apps, então o botão *Login com Google* do jogo
+  (ou o botão **G Login Google** da conta) abre o pokeidle.io no seu navegador. Depois de entrar, clique no
+  favorito **"Enviar para o PocketPoke"** (criado uma única vez) e o app aplica o login na conta sozinho. O login
+  chega por um receptor local (`127.0.0.1:47831`), que só fica ligado enquanto o app está esperando.
+- **Atualização automática** (a partir da 1.2.1): o app procura versões novas nas releases do GitHub, baixa em
+  segundo plano e mostra **"Reiniciar e atualizar"** no menu lateral. Se você não reiniciar, a versão nova é
+  instalada quando o app for fechado.
 - **Nome das contas**: passe o mouse sobre uma conta no menu e clique no lápis ✎ para cadastrar o e-mail e
   escolher o nome que aparece no menu.
 - **4 contas no menu lateral**: cada conta roda numa sessão isolada (`persist:conta1` … `persist:conta4`),
@@ -108,6 +115,7 @@ src/game-preload.js  injeção na aba do jogo (leitura do inventário + compras)
 src/ui/              interface (menu lateral, abas, painéis de Hunt/Precificador/Automação/Config)
 src/ui/precificador.js  cálculo do preço, leitura da ficha e tela do precificador
 src/ui/seguranca.js     tela de login, tela de descanso e configurações (engrenagem)
+src/ui/importar.js      login com Google pelo navegador (favorito + receptor local)
 ```
 
 Para depurar: `PP_DEBUG=1 npm start` mostra no terminal as mensagens que a interface recebe das contas.
